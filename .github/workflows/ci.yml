@@ -8,7 +8,7 @@ on:
 
 env:
   NODE_VERSION: '20'
-  DOCKER_IMAGE_BACKEND: ${{ vars.DOCKERHUB_USERNAME }}/app001
+  DOCKER_IMAGE_BACKEND: ${{ vars.DOCKERHUB_USERNAME }}/nest-react-app-boilerplate-001
 
 jobs:
   backend:
