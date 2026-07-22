@@ -1,1 +1,0 @@
-docker run --name app001 --env-file .env.production -p 5701:5701 app001:latest
