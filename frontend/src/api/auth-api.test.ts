@@ -78,7 +78,7 @@ describe("auth-api", () => {
   });
 
   it("updateProfileApi sends PATCH with profile data", async () => {
-    const data = { name: "Updated" };
+    const data = { name: "Updated", email: "updated@test.com" };
     mockApi.patch.mockResolvedValue({ data });
 
     const result = await updateProfileApi(data);

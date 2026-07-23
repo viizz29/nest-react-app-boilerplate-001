@@ -8,7 +8,15 @@ function Wrapper({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user: { userId: "1", email: "test@test.com" },
+        user: {
+          userId: "1",
+          name: "Test User",
+          email: "test@test.com",
+          role: "user",
+          isEmailVerified: true,
+          is2faEnabled: false,
+          isEmailNotificationsEnabled: true,
+        },
         isAuthenticated: true,
         isAuthReady: true,
         logout: vi.fn(),
