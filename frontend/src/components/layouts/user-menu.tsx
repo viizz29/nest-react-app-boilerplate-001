@@ -104,7 +104,7 @@ const UserMenu: React.FC = () => {
           >
             <Box px={2} py={1}>
               <Typography variant="body2">
-                {t("hello", { name: user?.name || user?.sub || "User" })}
+                {t("hello", { name: user?.name || "User" })}
               </Typography>
             </Box>
             <MenuItem onClick={() => { handleClose(); navigate("/profile"); }}>

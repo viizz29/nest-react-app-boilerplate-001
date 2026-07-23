@@ -20,6 +20,7 @@ describe('AuthController', () => {
             resetPassword: jest.fn(),
             login: jest.fn(),
             verifyOtpLogin: jest.fn(),
+            logout: jest.fn(),
             toggle2fa: jest.fn(),
           },
         },
@@ -34,18 +35,12 @@ describe('AuthController', () => {
     expect(controller).toBeDefined();
   });
 
-  describe('test', () => {
-    it('should return "auth test"', () => {
-      expect(controller.test()).toBe('auth test');
-    });
-  });
-
   describe('register', () => {
     it('should call authService.register with correct args', async () => {
       const dto = {
         name: 'John',
         email: 'john@test.com',
-        password: 'pass1234',
+        password: 'P@ssw0rd!',
       };
       const expected = {
         message:
@@ -53,12 +48,13 @@ describe('AuthController', () => {
       };
       authService.register.mockResolvedValue(expected);
 
-      const result = await controller.register(dto);
+      const result = await controller.register(dto, undefined as any);
 
       expect(authService.register).toHaveBeenCalledWith(
         'John',
         'john@test.com',
-        'pass1234',
+        'P@ssw0rd!',
+        undefined,
       );
       expect(result).toEqual(expected);
     });
@@ -115,7 +111,7 @@ describe('AuthController', () => {
 
   describe('resetPassword', () => {
     it('should call authService.resetPassword with token and password', async () => {
-      const dto = { token: 'reset-token', password: 'newpass123' };
+      const dto = { token: 'reset-token', password: 'NewP@ss1!' };
       const expected = { message: 'Password has been reset successfully.' };
       authService.resetPassword.mockResolvedValue(expected);
 
@@ -123,26 +119,27 @@ describe('AuthController', () => {
 
       expect(authService.resetPassword).toHaveBeenCalledWith(
         'reset-token',
-        'newpass123',
+        'NewP@ss1!',
       );
       expect(result).toEqual(expected);
     });
   });
 
   describe('login', () => {
-    it('should call authService.login with email and password', async () => {
-      const dto = { email: 'john@test.com', password: 'pass1234' };
+    it('should call authService.login with email, password, and response', async () => {
+      const dto = { email: 'john@test.com', password: 'P@ssw0rd!' };
       const expected = {
         token: 'jwt-token',
         user: { userId: '1', name: 'John', email: 'john@test.com' },
       };
       authService.login.mockResolvedValue(expected);
 
-      const result = await controller.login(dto);
+      const result = await controller.login(dto, undefined as any);
 
       expect(authService.login).toHaveBeenCalledWith(
         'john@test.com',
-        'pass1234',
+        'P@ssw0rd!',
+        undefined,
       );
       expect(result).toEqual(expected);
     });
@@ -151,14 +148,14 @@ describe('AuthController', () => {
       const dto = { email: 'john@test.com', password: 'wrong' };
       authService.login.mockRejectedValue(new Error('Invalid credentials'));
 
-      await expect(controller.login(dto)).rejects.toThrow(
+      await expect(controller.login(dto, undefined as any)).rejects.toThrow(
         'Invalid credentials',
       );
     });
   });
 
   describe('verifyOtpLogin', () => {
-    it('should call authService.verifyOtpLogin with tempToken and otp', async () => {
+    it('should call authService.verifyOtpLogin with tempToken, otp, and response', async () => {
       const dto = { tempToken: 'temp-jwt', otp: '123456' };
       const expected = {
         token: 'jwt-token',
@@ -166,12 +163,26 @@ describe('AuthController', () => {
       };
       authService.verifyOtpLogin.mockResolvedValue(expected);
 
-      const result = await controller.verifyOtpLogin(dto);
+      const result = await controller.verifyOtpLogin(dto, undefined as any);
 
       expect(authService.verifyOtpLogin).toHaveBeenCalledWith(
         'temp-jwt',
         '123456',
+        undefined,
       );
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('logout', () => {
+    it('should call authService.logout with userId and response', async () => {
+      const user = { userId: 'user-123' };
+      const expected = { message: 'Logged out successfully.' };
+      authService.logout.mockResolvedValue(expected);
+
+      const result = await controller.logout(user, undefined as any);
+
+      expect(authService.logout).toHaveBeenCalledWith('user-123', undefined);
       expect(result).toEqual(expected);
     });
   });

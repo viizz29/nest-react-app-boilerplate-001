@@ -53,9 +53,7 @@ describe('TemplateService', () => {
         Object.assign(new Error('ENOENT'), { code: 'ENOENT' }),
       );
 
-      await expect(
-        service.render('nonexistent', {}),
-      ).rejects.toThrow();
+      await expect(service.render('nonexistent', {})).rejects.toThrow();
     });
 
     it('should handle templates with no variables', async () => {

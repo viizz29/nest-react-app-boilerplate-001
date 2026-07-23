@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service';
 import { UserRepository } from './users.repository';
 import { NotFoundException, ConflictException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 jest.mock('bcrypt', () => ({
   hash: jest.fn().mockResolvedValue('hashed-password'),
@@ -51,6 +52,16 @@ describe('UsersService', () => {
             findAll: jest.fn(),
             create: jest.fn(),
             update: jest.fn(),
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string, defaultValue?: any) => {
+              if (key === 'NODE_ENV') return 'test';
+              if (key === 'BCRYPT_ROUNDS') return 10;
+              return defaultValue;
+            }),
           },
         },
       ],
@@ -122,7 +133,7 @@ describe('UsersService', () => {
 
   describe('update', () => {
     it('should update user profile', async () => {
-      const plainUser = { ...mockUser };
+      const plainUser: Record<string, any> = { ...mockUser };
       delete plainUser.get;
       userRepository.findById
         .mockResolvedValueOnce(plainUser as any)
@@ -155,7 +166,7 @@ describe('UsersService', () => {
     });
 
     it('should throw ConflictException if email is already in use', async () => {
-      const plainUser = { ...mockUser };
+      const plainUser: Record<string, any> = { ...mockUser };
       delete plainUser.get;
       userRepository.findById.mockResolvedValue(plainUser as any);
       const otherUser = {
@@ -171,7 +182,7 @@ describe('UsersService', () => {
     });
 
     it('should allow updating to the same email', async () => {
-      const plainUser = { ...mockUser };
+      const plainUser: Record<string, any> = { ...mockUser };
       delete plainUser.get;
       userRepository.findById
         .mockResolvedValueOnce(plainUser as any)
@@ -239,7 +250,7 @@ describe('UsersService', () => {
   });
 
   describe('onModuleInit', () => {
-    it('should seed test user if not exists', async () => {
+    it('should seed test user if not in production', async () => {
       userRepository.findByEmail.mockResolvedValue(null);
       userRepository.create.mockResolvedValue({} as any);
 

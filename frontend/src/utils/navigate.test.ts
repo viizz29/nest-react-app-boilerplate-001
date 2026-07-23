@@ -23,17 +23,12 @@ describe("navigate utility", () => {
     spy.mockRestore();
   });
 
-  it("clearAuthAndRedirect removes token and user from localStorage", () => {
+  it("clearAuthAndRedirect navigates to login", () => {
     const mockNavigateFn = vi.fn();
     setNavigate(mockNavigateFn);
 
-    localStorage.setItem("token", "test-token");
-    localStorage.setItem("user", "test-user");
-
     clearAuthAndRedirect();
 
-    expect(localStorage.getItem("token")).toBeNull();
-    expect(localStorage.getItem("user")).toBeNull();
     expect(mockNavigateFn).toHaveBeenCalledWith("/login");
   });
 });

@@ -4,7 +4,7 @@ const DEFAULT_PORT = 3000;
 
 export default Joi.object({
   PORT: Joi.number().default(DEFAULT_PORT),
-  JWT_SECRET: Joi.string().required(),
+  JWT_SECRET: Joi.string().min(32).required(),
 
   REDIS_ENABLED: Joi.boolean().default(true),
   REDIS_HOST: Joi.string().default('127.0.0.1'),
@@ -16,6 +16,8 @@ export default Joi.object({
   DB_DATABASE: Joi.string().required(),
   DB_PASSWORD: Joi.string().required(),
   DB_USERNAME: Joi.string().required(),
+  DB_SSL_REJECT_UNAUTHORIZED: Joi.boolean().default(true),
+  DB_SSL_CA: Joi.string().optional(),
   SOCKETIO_ENDPOINT_ON: Joi.boolean().default(false),
 
   API_BASE_URL: Joi.string().default('/api'),
@@ -38,4 +40,9 @@ export default Joi.object({
   SMTP_PASSWORD: Joi.string().optional(),
   MAIL_FROM_ADDRESS: Joi.string().email().optional(),
   MAIL_FROM_NAME: Joi.string().optional(),
+
+  COOKIE_DOMAIN: Joi.string().default('localhost'),
+  COOKIE_SECURE: Joi.boolean().default(false),
+  BCRYPT_ROUNDS: Joi.number().integer().min(10).max(14).default(12),
+  CORS_ORIGIN: Joi.string().default(`http://localhost:${DEFAULT_PORT}`),
 });

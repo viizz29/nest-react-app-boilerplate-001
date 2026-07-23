@@ -9,24 +9,27 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException } from '@nestjs/common';
 
 @WebSocketGateway({
   path: `${process.env.SOCKETIO_ENDPOINT}`,
   cors: {
-    origin: '*', // Adjust for production security
+    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    credentials: true,
   },
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {}
 
   async handleConnection(client: Socket) {
-    const { JWT_SECRET } = process.env;
     try {
-      // Extract token from handshake headers or auth object
       const token =
         client.handshake.auth?.token ||
         client.handshake.headers?.authorization?.split(' ')[1];
@@ -35,38 +38,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         throw new UnauthorizedException('No token provided');
       }
 
-      // Verify the JWT
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: JWT_SECRET, // Match your AuthModule secret
+        secret: this.configService.getOrThrow<string>('JWT_SECRET'),
       });
 
-      // Attach user data to the client object for later use
       client.data.user = payload;
-      console.log(`Client connected: ${client.id} (User: ${payload.sub})`);
-    } catch (e) {
-      console.log(`Connection rejected: ${e.message}`);
-      client.disconnect(); // Terminate connection if unauthorized
+    } catch {
+      client.disconnect();
     }
   }
 
-  handleDisconnect(client: Socket) {
-    console.log(`Client disconnected: ${client.id}`);
-  }
+  handleDisconnect(_client: Socket) {}
 
-  // 1. Listen for the "hello" event
   @SubscribeMessage('hello')
   handleHello(
-    @MessageBody() data: any,
+    @MessageBody() _data: any,
     @ConnectedSocket() client: Socket,
   ): string {
-    // This logs on your terminal
-    console.log(`Received hello from ${client.id}:`, data);
-
-    // 2. This returns a response ONLY to the sender (Acknowledgement)
     return 'Hello from the WebSocket server!';
   }
 
-  // 3. Alternatively, emit a message to everyone
   @SubscribeMessage('broadcast-hello')
   handleBroadcast(@MessageBody() data: { name: string }) {
     return this.server.emit('greetings', {

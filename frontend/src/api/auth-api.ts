@@ -1,21 +1,30 @@
 import api from "./client";
 
-export type ProfileData = {
-  email?: string;
-  name?: string;
-  timezone?: string;
+export type UserProfileInfo = {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  isEmailVerified: boolean;
+  is2faEnabled: boolean;
+  isEmailNotificationsEnabled: boolean;
+};
+
+export type UserProfileUpdateData = {
+  name: string;
+  email: string;
 };
 
 export const logoutApi = async () => {
   await api.post("/api/v1/auth/logout");
 };
 
-export const getProfileApi = async () => {
+export const getProfileApi = async (): Promise<UserProfileInfo> => {
   const response = await api.get("/api/v1/users/me");
   return response.data;
 };
 
-export const updateProfileApi = async (data: ProfileData) => {
+export const updateProfileApi = async (data: UserProfileUpdateData) => {
   const response = await api.patch("/api/v1/users/me", data);
   return response.data;
 };
@@ -43,7 +52,6 @@ export const loginApi = async (email: string, password: string) => {
   });
 
   return response.data;
-  // expected: { token: "...", user: {...} }
 };
 
 export const registerApi = async (

@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  MinLength,
+  Matches,
+} from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({
@@ -19,12 +25,20 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({
-    example: 'password123',
-    description: 'User password',
+    example: 'P@ssw0rd!',
+    description:
+      'User password (min 8 chars, must include uppercase, lowercase, number, and special character)',
     minLength: 8,
   })
   @IsString()
   @IsNotEmpty()
   @MinLength(8)
+  @Matches(
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+\-=])[A-Za-z\d@$!%*?&#^()_+\-=]{8,}$/,
+    {
+      message:
+        'Password must contain at least 8 characters with uppercase, lowercase, number, and special character',
+    },
+  )
   password: string;
 }

@@ -1,6 +1,6 @@
 import { Box, IconButton, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import { useAuth } from "../../context/use-auth";
+import { APP_NAME } from "@/config";
 
 interface SidebarHeaderProps {
   isSidebarOpen: boolean;
@@ -9,7 +9,6 @@ interface SidebarHeaderProps {
 }
 
 export const SidebarHeader = ({ isSidebarOpen, toggleSidebar, showClose }: SidebarHeaderProps) => {
-  const { user } = useAuth();
   return (
     <Box
       component="header"
@@ -24,7 +23,7 @@ export const SidebarHeader = ({ isSidebarOpen, toggleSidebar, showClose }: Sideb
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Typography variant="h6" fontWeight={700}>
-          {user?.name || "App"}
+          {APP_NAME}
         </Typography>
       </Box>
 

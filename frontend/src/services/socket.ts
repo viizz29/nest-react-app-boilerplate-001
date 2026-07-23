@@ -47,14 +47,11 @@ export class SocketConnection {
     ) as (typeof this.listeners)[K];
   }
 
-  public connect(token: string) {
+  public connect() {
     this.socket = io(`${BACKEND_SERVER}`, {
       path: SOCKETIO_ENDPOINT,
       autoConnect: false, // important for control
       transports: ["websocket"], // optional optimization
-      auth: {
-        token,
-      },
     });
 
     this.socket.onAny((event, ...payload: any) => {

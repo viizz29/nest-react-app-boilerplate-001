@@ -8,11 +8,9 @@ function Wrapper({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user: { id: 1, email: "test@test.com" },
-        token: "jwt-token",
+        user: { userId: "1", email: "test@test.com" },
         isAuthenticated: true,
         isAuthReady: true,
-        login: vi.fn(),
         logout: vi.fn(),
         updateProfile: vi.fn(),
       }}
@@ -23,11 +21,10 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 function TestConsumer() {
-  const { user, token, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   return (
     <div>
       <span data-testid="email">{user?.email}</span>
-      <span data-testid="token">{token}</span>
       <span data-testid="is-auth">{String(isAuthenticated)}</span>
     </div>
   );
@@ -38,7 +35,6 @@ describe("useAuth", () => {
     render(<TestConsumer />, { wrapper: Wrapper });
 
     expect(screen.getByTestId("email")).toHaveTextContent("test@test.com");
-    expect(screen.getByTestId("token")).toHaveTextContent("jwt-token");
     expect(screen.getByTestId("is-auth")).toHaveTextContent("true");
   });
 

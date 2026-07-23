@@ -4,7 +4,6 @@ import { JwtModule } from '@nestjs/jwt';
 
 @Module({
   imports: [
-    // Ensure this matches your existing JWT config
     JwtModule.register({
       secret: process.env.JWT_SECRET,
       signOptions: { expiresIn: '1h' },

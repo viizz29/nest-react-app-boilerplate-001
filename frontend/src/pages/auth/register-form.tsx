@@ -63,7 +63,13 @@ export default function RegisterForm() {
             validationSchema={Yup.object({
               name: Yup.string().required("Required"),
               email: Yup.string().email("Invalid email").required("Required"),
-              password: Yup.string().min(6, "At least 6 characters").required("Required"),
+              password: Yup.string()
+                .min(8, "At least 8 characters")
+                .matches(/[a-z]/, "Must contain a lowercase letter")
+                .matches(/[A-Z]/, "Must contain an uppercase letter")
+                .matches(/\d/, "Must contain a number")
+                .matches(/[@$!%*?&#^()_+\-=]/, "Must contain a special character")
+                .required("Required"),
               confirmPassword: Yup.string()
                 .oneOf([Yup.ref("password")], "Passwords must match")
                 .required("Required"),

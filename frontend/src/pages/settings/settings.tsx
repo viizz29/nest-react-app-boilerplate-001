@@ -2,13 +2,12 @@ import { useMemo, useState, useEffect } from "react";
 import { TextField, Button, Box, Alert, MenuItem, Switch, FormControlLabel } from "@mui/material";
 import { Formik } from "formik";
 import * as Yup from "yup";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import PageWrapper from "@/components/layouts/page-wrapper";
 import FormCard from "@/components/forms/form-card";
-import LoadingState from "@/components/data-display/loading-state";
 import { useAuth } from "@/context/use-auth";
-import { updateProfileApi, updateEmailPreferencesApi, getProfileApi, getEmailPreferencesApi } from "@/api/auth-api";
+import { updateProfileApi, updateEmailPreferencesApi, getEmailPreferencesApi } from "@/api/auth-api";
 import { getTimezones } from "@/utils/timezones";
 
 export default function SettingsPage() {
@@ -16,12 +15,6 @@ export default function SettingsPage() {
   const timezones = useMemo(() => getTimezones(), []);
   const [emailNotifications, setEmailNotifications] = useState(true);
 
-  const profileQuery = useQuery({
-    queryKey: ["profile"],
-    queryFn: getProfileApi,
-    staleTime: 0,
-    refetchOnMount: true,
-  });
 
   const emailPrefsQuery = useQuery({
     queryKey: ["email-preferences"],
@@ -35,12 +28,6 @@ export default function SettingsPage() {
       setEmailNotifications(emailPrefsQuery.data.emailNotifications);
     }
   }, [emailPrefsQuery.data]);
-
-  const profileData = profileQuery.data;
-
-  useEffect(() => {
-    if (profileData) updateProfile(profileData);
-  }, [profileData, updateProfile]);
 
   const profileMutation = useMutation({
     mutationFn: updateProfileApi,
@@ -79,15 +66,12 @@ export default function SettingsPage() {
           </Alert>
         )}
 
-        {profileQuery.isLoading ? (
-          <LoadingState rows={3} height={56} />
-        ) : (
         <Formik
           enableReinitialize
           initialValues={{
-            email: profileData?.email || user?.email || "",
-            name: profileData?.name || user?.name || "",
-            timezone: profileData?.timezone || user?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+            email: user?.email || "",
+            name: user?.name || "",
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           }}
           validationSchema={Yup.object({
             email: Yup.string().email("Invalid email").required("Required"),
@@ -152,7 +136,6 @@ export default function SettingsPage() {
             </Box>
           )}
         </Formik>
-        )}
       </FormCard>
 
       <FormCard title="Email Preferences">

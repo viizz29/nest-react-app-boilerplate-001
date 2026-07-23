@@ -15,7 +15,5 @@ export function navigate(path: string) {
 }
 
 export function clearAuthAndRedirect() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
   navigate("/login");
 }

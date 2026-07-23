@@ -1,14 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import api from "./client";
-import { clearAuthAndRedirect } from "@/utils/navigate";
-
-vi.mock("@/utils/navigate", () => ({
-  clearAuthAndRedirect: vi.fn(),
-}));
 
 describe("API client", () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -21,48 +15,18 @@ describe("API client", () => {
     expect(api.defaults.baseURL).toBeDefined();
   });
 
-  it("sets Content-Type header to application/json", () => {
-    expect(api.defaults.headers["Content-Type"]).toBe("application/json");
+  it("does not set a default Content-Type header", () => {
+    expect(api.defaults.headers["Content-Type"]).toBeUndefined();
   });
 
-  it("adds Authorization header from localStorage token", async () => {
-    localStorage.setItem("token", "my-jwt-token");
-
-    const config = {
-      url: "/test",
-      method: "get",
-      headers: {} as Record<string, string>,
-    } as any;
-
-    const resolved = await api.interceptors.request.handlers![0].fulfilled(config);
-    expect(resolved.headers.Authorization).toBe("Bearer my-jwt-token");
+  it("sets withCredentials to true", () => {
+    expect(api.defaults.withCredentials).toBe(true);
   });
 
-  it("parses JSON-wrapped token from localStorage", async () => {
-    localStorage.setItem("token", '"quoted-token"');
-
-    const config = {
-      url: "/test",
-      method: "get",
-      headers: {} as Record<string, string>,
-    } as any;
-
-    const resolved = await api.interceptors.request.handlers![0].fulfilled(config);
-    expect(resolved.headers.Authorization).toBe("Bearer quoted-token");
-  });
-
-  it("does not set Authorization when no token exists", async () => {
-    const config = {
-      url: "/test",
-      method: "get",
-      headers: {} as Record<string, string>,
-    } as any;
-
-    const resolved = await api.interceptors.request.handlers![0].fulfilled(config);
-    expect(resolved.headers.Authorization).toBeUndefined();
-  });
-
-  it("calls clearAuthAndRedirect on 401 response", async () => {
+  it("does not redirect on 401 response", async () => {
+    const spy = vi.spyOn(window, "location", "get").mockReturnValue({
+      href: "",
+    } as Location);
     const error = { response: { status: 401 } };
 
     try {
@@ -71,10 +35,14 @@ describe("API client", () => {
       // expected rejection
     }
 
-    expect(clearAuthAndRedirect).toHaveBeenCalled();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
-  it("does not call clearAuthAndRedirect on non-401 error", async () => {
+  it("does not redirect on non-401 error", async () => {
+    const spy = vi.spyOn(window, "location", "get").mockReturnValue({
+      href: "",
+    } as Location);
     const error = { response: { status: 500 } };
 
     try {
@@ -83,7 +51,8 @@ describe("API client", () => {
       // expected rejection
     }
 
-    expect(clearAuthAndRedirect).not.toHaveBeenCalled();
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("rejects the promise on error", async () => {

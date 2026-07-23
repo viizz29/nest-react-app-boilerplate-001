@@ -9,18 +9,18 @@ const SocketContext = createContext<SocketConnection | null>(null);
 export const SocketProvider = ({ children }: { children: React.ReactNode }) => {
 
   const socket = getSocket();
-  const { isAuthReady, token } = useAuth();
+  const { isAuthReady } = useAuth();
 
 
   useEffect(() => {
-    if (isAuthReady && token && SOCKETIO_ENABLED) {
-      socket.connect(token);
+    if (isAuthReady && SOCKETIO_ENABLED) {
+      socket.connect();
       return () => {
         socket.disconnect();
       };
     }
 
-  }, [isAuthReady, token]);
+  }, [isAuthReady]);
 
   return (
     <SocketContext.Provider value={socket}>

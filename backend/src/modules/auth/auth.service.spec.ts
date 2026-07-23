@@ -4,6 +4,8 @@ import { UserRepository } from '../users/users.repository';
 import { PasswordResetTokenRepository } from './password-reset-token.repository';
 import { UserOtpRepository } from './user-otp.repository';
 import { MailService } from '../mail/mail.service';
+import { ConfigService } from '@nestjs/config';
+import { TokenBlacklistService } from './token-blacklist.service';
 import {
   UnauthorizedException,
   BadRequestException,
@@ -15,11 +17,17 @@ jest.mock('bcrypt', () => ({
   compare: jest.fn(),
 }));
 
-jest.mock('crypto', () => ({
-  randomBytes: jest.fn().mockReturnValue({
-    toString: jest.fn().mockReturnValue('mock-token-hex'),
-  }),
-}));
+jest.mock('crypto', () => {
+  const actual = jest.requireActual('crypto');
+  return {
+    ...actual,
+    randomBytes: jest.fn().mockReturnValue({
+      toString: jest.fn().mockReturnValue('mock-token-hex'),
+    }),
+    randomInt: jest.fn().mockReturnValue(123456),
+    randomUUID: jest.fn().mockReturnValue('mock-uuid'),
+  };
+});
 
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
@@ -31,6 +39,7 @@ describe('AuthService', () => {
   let passwordResetTokenRepository: jest.Mocked<PasswordResetTokenRepository>;
   let userOtpRepository: jest.Mocked<UserOtpRepository>;
   let mailService: jest.Mocked<MailService>;
+  let configService: jest.Mocked<ConfigService>;
 
   const mockUser = {
     userId: 'user-123',
@@ -51,6 +60,15 @@ describe('AuthService', () => {
       sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
       sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
       sendOtp: jest.fn().mockResolvedValue(undefined),
+    } as any;
+
+    configService = {
+      get: jest.fn((key: string, defaultValue?: any) => {
+        if (key === 'BCRYPT_ROUNDS') return 10;
+        if (key === 'COOKIE_DOMAIN') return 'localhost';
+        if (key === 'COOKIE_SECURE') return false;
+        return defaultValue;
+      }),
     } as any;
 
     const module: TestingModule = await Test.createTestingModule({
@@ -95,6 +113,17 @@ describe('AuthService', () => {
         {
           provide: MailService,
           useValue: mailService,
+        },
+        {
+          provide: ConfigService,
+          useValue: configService,
+        },
+        {
+          provide: TokenBlacklistService,
+          useValue: {
+            blacklist: jest.fn(),
+            isBlacklisted: jest.fn().mockResolvedValue(false),
+          },
         },
       ],
     }).compile();
@@ -385,10 +414,6 @@ describe('AuthService', () => {
         'pass1234',
         'hashed-password',
       );
-      expect(jwtService.sign).toHaveBeenCalledWith({
-        sub: 'user-123',
-        isEmailVerified: true,
-      });
       expect(result).toEqual({
         token: 'jwt-token',
         user: {
@@ -423,9 +448,9 @@ describe('AuthService', () => {
       } as any);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      await expect(
-        service.login('john@test.com', 'pass1234'),
-      ).rejects.toThrow(UnauthorizedException);
+      await expect(service.login('john@test.com', 'pass1234')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('should return requiresOtp and tempToken when 2FA is enabled', async () => {

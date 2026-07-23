@@ -1,11 +1,5 @@
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBody,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import { Controller, Get, Post, Body, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -21,6 +15,13 @@ import {
 } from 'src/common/decorators/public.decorator';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { Throttle } from '@nestjs/throttler';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 
 @ApiTags('auth')
 @Controller('v1/auth')
@@ -32,13 +33,6 @@ import { Throttle } from '@nestjs/throttler';
 })
 export class AuthController {
   constructor(private authService: AuthService) {}
-
-  @Public()
-  @Get('test')
-  test(): string {
-    console.log('Test API Hit !');
-    return 'auth test';
-  }
 
   @Public()
   @Throttle({
@@ -55,8 +49,11 @@ export class AuthController {
   })
   @ApiResponse({ status: 409, description: 'Email already in use.' })
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto.name, dto.email, dto.password);
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.register(dto.name, dto.email, dto.password, res);
   }
 
   @Public()
@@ -131,9 +128,11 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Return JWT access token.' })
   @ApiResponse({ status: 401, description: 'Unauthorized.' })
   @Post('login')
-  login(@Body() body: LoginDto) {
-    console.log({ body });
-    return this.authService.login(body.email, body.password);
+  async login(
+    @Body() body: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.login(body.email, body.password, res);
   }
 
   @Public()
@@ -148,8 +147,23 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Return JWT access token.' })
   @ApiResponse({ status: 401, description: 'Invalid or expired OTP.' })
   @Post('verify-otp-login')
-  verifyOtpLogin(@Body() dto: VerifyOtpLoginDto) {
-    return this.authService.verifyOtpLogin(dto.tempToken, dto.otp);
+  async verifyOtpLogin(
+    @Body() dto: VerifyOtpLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.verifyOtpLogin(dto.tempToken, dto.otp, res);
+  }
+
+  @Post('logout')
+  @SkipEmailVerification()
+  @ApiBearerAuth('bearerAuth')
+  @ApiOperation({ summary: 'Logout and revoke token' })
+  @ApiResponse({ status: 200, description: 'Logged out successfully.' })
+  async logout(
+    @CurrentUser() user: { userId: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.logout(user.userId, res);
   }
 
   @SkipEmailVerification()

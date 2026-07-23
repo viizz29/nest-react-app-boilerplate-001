@@ -2,17 +2,25 @@ import { useState } from "react";
 import { TextField, Button, Typography, Paper, Box, Alert } from "@mui/material";
 import { Formik } from "formik";
 import * as Yup from "yup";
-import { useAuth } from "../../context/use-auth";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { loginApi, getProfileApi, verifyOtpLoginApi } from "../../api/auth-api";
+import { loginApi, verifyOtpLoginApi } from "../../api/auth-api";
+import { toast } from "react-toastify";
+import { APP_NAME } from "@/config";
 
 
 export default function LoginForm() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
   const [tempToken, setTempToken] = useState<string | null>(null);
+
+
+  const gotoHome = () => {
+    toast(`Welcome back to ${APP_NAME}!`);
+    setTimeout(() => {
+      window.location.href = "/";
+    }, 1000);
+  }
+
 
   const loginMutation = useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
@@ -24,14 +32,7 @@ export default function LoginForm() {
         setStep("otp");
         return;
       }
-      localStorage.setItem("token", JSON.stringify(data.token));
-      try {
-        const profile = await getProfileApi();
-        login(data.token, profile);
-      } catch {
-        login(data.token);
-      }
-      navigate("/");
+      gotoHome();
     },
   });
 
@@ -39,15 +40,8 @@ export default function LoginForm() {
     mutationFn: ({ otp }: { otp: string }) =>
       verifyOtpLoginApi(tempToken!, otp),
 
-    onSuccess: async (data) => {
-      localStorage.setItem("token", JSON.stringify(data.token));
-      try {
-        const profile = await getProfileApi();
-        login(data.token, profile);
-      } catch {
-        login(data.token);
-      }
-      navigate("/");
+    onSuccess: async () => {
+      gotoHome();
     },
   });
 

@@ -1,24 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { AuthProvider, AuthContext } from "./auth-provider";
 import { useContext } from "react";
-import { jwtDecode } from "jwt-decode";
-
-vi.mock("jwt-decode", () => ({
-  jwtDecode: vi.fn(),
-}));
-
-vi.mock("@/providers/local-storage-provider", () => ({
-  useStorage: () => ({
-    get: vi.fn((key: string) => {
-      if (key === "token") return null;
-      if (key === "user") return null;
-      return null;
-    }),
-    set: vi.fn(),
-    remove: vi.fn(),
-  }),
-}));
+import { renderWithClient } from "@/test-utils";
 
 vi.mock("@/api/auth-api", () => ({
   getProfileApi: vi.fn().mockRejectedValue(new Error("Network")),
@@ -36,7 +20,6 @@ function TestConsumer() {
       <span data-testid="is-auth-ready">{String(ctx?.isAuthReady)}</span>
       <span data-testid="is-authenticated">{String(ctx?.isAuthenticated)}</span>
       <span data-testid="user">{JSON.stringify(ctx?.user)}</span>
-      <span data-testid="token">{ctx?.token ?? "null"}</span>
     </div>
   );
 }
@@ -48,7 +31,7 @@ describe("AuthProvider", () => {
   });
 
   it("renders children after auth is ready with no stored token", async () => {
-    render(
+    renderWithClient(
       <AuthProvider>
         <TestConsumer />
       </AuthProvider>
@@ -61,23 +44,18 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("is-authenticated")).toHaveTextContent("false");
   });
 
-  it("provides login function via context", async () => {
-    vi.mocked(jwtDecode).mockReturnValue({
-      sub: "user1",
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    } as any);
+  it("provides updateProfile function via context", async () => {
+    let updateProfileFn: ((profile: any) => void) | undefined;
 
-    let loginFn: ((token: string, profile?: any) => void) | undefined;
-
-    function CaptureLogin() {
+    function CaptureUpdateProfile() {
       const ctx = useContext(AuthContext);
-      loginFn = ctx?.login;
+      updateProfileFn = ctx?.updateProfile;
       return <div data-testid="ready">{String(ctx?.isAuthReady)}</div>;
     }
 
-    render(
+    renderWithClient(
       <AuthProvider>
-        <CaptureLogin />
+        <CaptureUpdateProfile />
       </AuthProvider>
     );
 
@@ -85,7 +63,7 @@ describe("AuthProvider", () => {
       expect(screen.getByTestId("ready")).toHaveTextContent("true");
     });
 
-    expect(loginFn).toBeDefined();
+    expect(updateProfileFn).toBeDefined();
   });
 
   it("provides logout function via context", async () => {
@@ -97,7 +75,7 @@ describe("AuthProvider", () => {
       return <div data-testid="ready">{String(ctx?.isAuthReady)}</div>;
     }
 
-    render(
+    renderWithClient(
       <AuthProvider>
         <CaptureLogout />
       </AuthProvider>

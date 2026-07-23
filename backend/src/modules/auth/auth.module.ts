@@ -11,6 +11,7 @@ import { PasswordResetTokenRepository } from './password-reset-token.repository'
 import { UserOtp } from './user-otp.model';
 import { UserOtpRepository } from './user-otp.repository';
 import { MailModule } from '../mail/mail.module';
+import { TokenBlacklistService } from './token-blacklist.service';
 
 @Module({
   imports: [
@@ -18,7 +19,6 @@ import { MailModule } from '../mail/mail.module';
     PassportModule,
     MailModule,
     SequelizeModule.forFeature([PasswordResetToken, UserOtp]),
-    // JWT Setup
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: process.env.JWT_SECRET,
@@ -33,7 +33,9 @@ import { MailModule } from '../mail/mail.module';
     JwtStrategy,
     PasswordResetTokenRepository,
     UserOtpRepository,
+    TokenBlacklistService,
   ],
   controllers: [AuthController],
+  exports: [TokenBlacklistService],
 })
 export class AuthModule {}

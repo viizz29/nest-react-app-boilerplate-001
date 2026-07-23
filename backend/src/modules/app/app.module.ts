@@ -8,7 +8,6 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { EmailVerifiedGuard } from '../../common/guards/email-verified.guard';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { ChatModule } from '../chat/chat.module';
-// import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerModule, ThrottlerGuard, seconds } from '@nestjs/throttler';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -33,7 +32,7 @@ const imports = [
     imports: [ConfigModule],
     inject: [ConfigService],
     useFactory: (config: ConfigService) => ({
-      dialect: 'postgres', // or 'mysql', 'sqlite', etc.
+      dialect: 'postgres',
       port: 5432,
 
       dialectOptions:
@@ -41,7 +40,17 @@ const imports = [
           ? {
               ssl: {
                 require: true,
-                rejectUnauthorized: false,
+                rejectUnauthorized: config.get<boolean>(
+                  'DB_SSL_REJECT_UNAUTHORIZED',
+                  true,
+                ),
+                ...(config.get<string>('DB_SSL_CA')
+                  ? {
+                      ca: require('fs').readFileSync(
+                        config.get<string>('DB_SSL_CA')!,
+                      ),
+                    }
+                  : {}),
               },
             }
           : {},
@@ -51,18 +60,11 @@ const imports = [
       password: config.getOrThrow('DB_PASSWORD'),
       database: config.getOrThrow('DB_DATABASE'),
       timezone: '+00:00',
-      autoLoadModels: true, // Automatically load models registered in modules
-      synchronize: false, // Sync models with DB (don't use true in production!)
+      autoLoadModels: true,
+      synchronize: false,
       define: {
-        underscored: true, // This automatically maps isActive to is_active globally
-        // scopes: {
-        //   // This ensures that all find queries default to raw data
-        //   raw: { raw: true },
-        // },
+        underscored: true,
       },
-
-      // Optional: If you want query-level raw results globally (like raw SQL)
-      // query: { raw: true },
     }),
   }),
   ServeStaticModule.forRoot({
