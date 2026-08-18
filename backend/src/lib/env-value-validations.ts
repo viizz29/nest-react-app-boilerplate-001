@@ -45,4 +45,7 @@ export default Joi.object({
   COOKIE_SECURE: Joi.boolean().default(false),
   BCRYPT_ROUNDS: Joi.number().integer().min(10).max(14).default(12),
   CORS_ORIGIN: Joi.string().default(`http://localhost:${DEFAULT_PORT}`),
+
+  STORAGE_LOCATION: Joi.string().required(),
+
 });
